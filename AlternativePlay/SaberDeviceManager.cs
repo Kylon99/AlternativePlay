@@ -31,7 +31,7 @@ namespace AlternativePlay
         {
             this.calibrated = false;
             this.trackedDeviceManager.LoadTrackedDeviceProperties();
-            this.saberManager = MultiplayerLocalActivePlayerGameplayManagerPatch.multiplayerSaberManager ?? FindObjectOfType<SaberManager>();
+            this.saberManager = MultiplayerLocalActivePlayerGameplayManagerPatch.multiplayerSaberManager ?? FindFirstObjectByType<SaberManager>();
             this.playerOrigin = GameObject.Find("LocalPlayerGameCore/Origin");
         }
 
@@ -59,7 +59,7 @@ namespace AlternativePlay
             else
             {
                 // Default configuration (no tracker serial): follow controller directly.
-                Pose controllerPose = this.trackedDeviceManager.GetPoseFromLeftController() ?? new Pose();
+                Pose controllerPose = this.trackedDeviceManager.GetPoseFromLeftController() ?? Pose.identity;
                 return this.AdjustForPlayerOrigin(controllerPose);
             }
         }
@@ -82,7 +82,7 @@ namespace AlternativePlay
             else
             {
                 // Default configuration (no tracker serial): follow controller directly.
-                Pose controllerPose = this.trackedDeviceManager.GetPoseFromRightController() ?? new Pose();
+                Pose controllerPose = this.trackedDeviceManager.GetPoseFromRightController() ?? Pose.identity;
                 return this.AdjustForPlayerOrigin(controllerPose);
             }
         }

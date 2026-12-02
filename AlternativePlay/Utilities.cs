@@ -71,7 +71,7 @@ namespace AlternativePlay
             chainLinkRigid.useGravity = false;
             chainLinkRigid.isKinematic = head;
             chainLinkRigid.detectCollisions = false;
-            chainLinkRigid.angularDrag = angularDrag;
+            chainLinkRigid.angularDamping = angularDrag;
 
             if (!head)
             {
@@ -118,7 +118,7 @@ namespace AlternativePlay
                 var rigid = chain[i].GetComponent<Rigidbody>();
                 if (rigid != null)
                 {
-                    rigid.velocity = new Vector3();
+                    rigid.linearVelocity = Vector3.zero;
                     rigid.angularVelocity = new Vector3();
                 }
             }

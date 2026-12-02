@@ -27,6 +27,7 @@ namespace AlternativePlay
         {
             var harmonyInstance = new Harmony("com.kylon99.beatsaber.alternativeplay");
             harmonyInstance.PatchAll(Assembly.GetExecutingAssembly());
+            AlternativePlay.Logger.Info("Harmony patches applied.");
         }
     }
 }

@@ -37,8 +37,9 @@ namespace AlternativePlay
                 Serial = t.Serial,
             }).ToList();
 
-            this.trackerInstances.ForEach(t => t.Instance.SetActive(true));
+            this.trackerInstances.ForEach(t => t.Instance.SetActive(false));
             this.saberInstance = GameObject.Instantiate(this.assetLoaderBehavior.SaberPrefab);
+            this.saberInstance.SetActive(false);
             this.showTrackers = true;
             this.enabled = true;
         }
@@ -74,15 +75,16 @@ namespace AlternativePlay
             // Update all the tracker game objects based on tracked device poses
             foreach (var tracker in this.trackerInstances)
             {
-                Pose trackerPose = this.trackedDeviceManager.GetPoseFromSerial(tracker.Serial) ?? new Pose();
-                trackerPose = this.AdjustForRoomRotation(trackerPose);
+                Pose? devicePose = this.trackedDeviceManager.GetPoseFromSerial(tracker.Serial);
+                tracker.Instance.SetActive(devicePose.HasValue);
+                if (!devicePose.HasValue) { continue; }
 
-                tracker.Instance.transform.position = trackerPose.position;
-                tracker.Instance.transform.rotation = trackerPose.rotation;
+                Pose trackerPose = this.AdjustForRoomRotation(devicePose.Value);
+                tracker.Instance.transform.SetPositionAndRotation(trackerPose.position, trackerPose.rotation);
             }
 
-            var selectedTrackerInstance = this.trackerInstances.Find(t => t.Serial == this.selectedTracker.Serial);
-            if (this.selectedTracker == null || String.IsNullOrWhiteSpace(this.selectedTracker.Serial))
+            var selectedTrackerInstance = this.trackerInstances.Find(t => t.Serial == this.selectedTracker?.Serial);
+            if (String.IsNullOrWhiteSpace(this.selectedTracker?.Serial) || selectedTrackerInstance == null || !selectedTrackerInstance.Instance.activeSelf)
             {
                 // No selected tracker so disable the saber
                 this.saberInstance.SetActive(false);
