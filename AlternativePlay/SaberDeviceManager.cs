@@ -21,24 +21,24 @@ namespace AlternativePlay
         private SaberManager saberManager;
         private GameObject playerOrigin;
 
-        private Pose savedLeftController;
-        private Pose savedLeftSaber;
-        private Pose savedRightController;
-        private Pose savedRightSaber;
-        private bool calibrated;
+        private Pose leftSaberLocalPose;
+        private Pose rightSaberLocalPose;
 
         private void Start()
         {
-            this.calibrated = false;
             this.trackedDeviceManager.LoadTrackedDeviceProperties();
             this.saberManager = MultiplayerLocalActivePlayerGameplayManagerPatch.multiplayerSaberManager ?? FindFirstObjectByType<SaberManager>();
             this.playerOrigin = GameObject.Find("LocalPlayerGameCore/Origin");
+
+            if (this.saberManager == null) { return; }
+
+            this.leftSaberLocalPose = GetLocalPose(this.saberManager.leftSaber.transform);
+            this.rightSaberLocalPose = GetLocalPose(this.saberManager.rightSaber.transform);
         }
 
         private void Update()
         {
             this.trackedDeviceManager.PollTrackedDevices();
-            if (!this.calibrated) this.CalibrateSaberPositions();
         }
 
         /// <summary>
@@ -48,20 +48,8 @@ namespace AlternativePlay
         /// </summary>
         public Pose GetLeftSaberPose(TrackerConfigData configData)
         {
-            Pose? trackerPose;
-            if (!String.IsNullOrWhiteSpace(configData?.Serial) &&
-                (trackerPose = this.trackedDeviceManager.GetPoseFromSerial(configData.Serial)) != null)
-            {
-                // Return adjusted position from the tracker
-                Pose adjustedPose = this.AdjustForPlayerOrigin(trackerPose.Value);
-                return Utilities.CalculatePoseFromTrackerData(configData, adjustedPose);
-            }
-            else
-            {
-                // Default configuration (no tracker serial): follow controller directly.
-                Pose controllerPose = this.trackedDeviceManager.GetPoseFromLeftController() ?? Pose.identity;
-                return this.AdjustForPlayerOrigin(controllerPose);
-            }
+            return this.GetTrackerSaberPose(configData) ??
+                this.AdjustForPlayerOrigin(this.trackedDeviceManager.GetPoseFromLeftController() ?? Pose.identity);
         }
 
         /// <summary>
@@ -71,20 +59,8 @@ namespace AlternativePlay
         /// </summary>
         public Pose GetRightSaberPose(TrackerConfigData configData)
         {
-            Pose? trackerPose;
-            if (!String.IsNullOrWhiteSpace(configData?.Serial) &&
-                (trackerPose = this.trackedDeviceManager.GetPoseFromSerial(configData.Serial)) != null)
-            {
-                // Return adjusted position from the tracker
-                Pose adjustedPose = this.AdjustForPlayerOrigin(trackerPose.Value);
-                return Utilities.CalculatePoseFromTrackerData(configData, adjustedPose);
-            }
-            else
-            {
-                // Default configuration (no tracker serial): follow controller directly.
-                Pose controllerPose = this.trackedDeviceManager.GetPoseFromRightController() ?? Pose.identity;
-                return this.AdjustForPlayerOrigin(controllerPose);
-            }
+            return this.GetTrackerSaberPose(configData) ??
+                this.AdjustForPlayerOrigin(this.trackedDeviceManager.GetPoseFromRightController() ?? Pose.identity);
         }
 
         /// <summary>
@@ -116,23 +92,21 @@ namespace AlternativePlay
         }
 
         /// <summary>
-        /// Gets the pose for the given tracker config data or else it falls back to the
-        /// left controller and then moves the left saber
+        /// Restores each split saber to its tracked device or its normal in-game controller pose.
         /// </summary>
-        public void SetLeftSaber(TrackerConfigData trackerData)
+        public void SetSplitSabers(TrackerConfigData leftTracker, TrackerConfigData rightTracker)
         {
-            Pose pose = this.GetLeftSaberPose(trackerData);
-            this.SetLeftSaberPose(pose);
-        }
+            if (this.saberManager == null) { return; }
 
-        /// <summary>
-        /// Gets the pose for the given tracker config data or else it falls back to the
-        /// right controller and then moves the right saber
-        /// </summary>
-        public void SetRightSaber(TrackerConfigData trackerData)
-        {
-            Pose pose = this.GetRightSaberPose(trackerData);
-            this.SetRightSaberPose(pose);
+            Pose leftPose = this.GetTrackerSaberPose(leftTracker) ??
+                GetGameSaberPose(this.saberManager.leftSaber.transform, this.leftSaberLocalPose) ??
+                this.GetLeftSaberPose(null);
+            Pose rightPose = this.GetTrackerSaberPose(rightTracker) ??
+                GetGameSaberPose(this.saberManager.rightSaber.transform, this.rightSaberLocalPose) ??
+                this.GetRightSaberPose(null);
+
+            this.SetLeftSaberPose(leftPose);
+            this.SetRightSaberPose(rightPose);
         }
 
         /// <summary>
@@ -155,26 +129,31 @@ namespace AlternativePlay
             foreach (var r in saberRenderers) { r.enabled = false; }
         }
 
-        /// <summary>
-        /// Save the initial saber positions relative to the VRControllers 
-        /// </summary>
-        private void CalibrateSaberPositions()
+        private Pose? GetTrackerSaberPose(TrackerConfigData configData)
         {
-            this.calibrated = true;
+            if (String.IsNullOrWhiteSpace(configData?.Serial)) { return null; }
 
-            // Save current controller position
-            this.savedLeftController = this.trackedDeviceManager.GetPoseFromLeftController() ?? new Pose();
-            this.savedLeftController = this.AdjustForPlayerOrigin(this.savedLeftController);
+            Pose? trackerPose = this.trackedDeviceManager.GetPoseFromSerial(configData.Serial);
+            if (!trackerPose.HasValue) { return null; }
 
-            this.savedRightController = this.trackedDeviceManager.GetPoseFromRightController() ?? new Pose();
-            this.savedRightController = this.AdjustForPlayerOrigin(this.savedRightController);
+            return Utilities.CalculatePoseFromTrackerData(configData, this.AdjustForPlayerOrigin(trackerPose.Value));
+        }
 
-            // Save current game saber positions
-            this.savedLeftSaber.position = this.saberManager.leftSaber.transform.position;
-            this.savedLeftSaber.rotation = this.saberManager.leftSaber.transform.rotation;
+        private static Pose GetLocalPose(Transform saber)
+        {
+            return new Pose(saber.localPosition, saber.localRotation);
+        }
 
-            this.savedRightSaber.position = this.saberManager.rightSaber.transform.position;
-            this.savedRightSaber.rotation = this.saberManager.rightSaber.transform.rotation;
+        private static Pose? GetGameSaberPose(Transform saber, Pose localPose)
+        {
+            Transform parent = saber.parent;
+            if (parent == null || !parent.TryGetComponent<VRController>(out var controller) || !controller.isActiveAndEnabled)
+            {
+                return null;
+            }
+
+            // EasyOffset adjusts the controller transform, which already includes the room transform.
+            return new Pose(parent.TransformPoint(localPose.position), parent.rotation * localPose.rotation);
         }
 
         /// <summary>
