@@ -1,7 +1,8 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using UnityEngine;
+using UnityEngine.XR;
 using Valve.VR;
 using Zenject;
 using static Valve.VR.IVRSystem;
@@ -11,7 +12,7 @@ namespace AlternativePlay.Models
     public class OpenVRDeviceInfo
     {
         public int Index { get; set; }
-        public Pose Pose { get; set; }
+        public Pose? Pose { get; set; }
         public ETrackedDeviceClass DeviceClass { get; set; }
         public string Name { get; set; }
         public string Serial { get; set; }
@@ -86,6 +87,8 @@ namespace AlternativePlay.Models
         /// </remarks>
         public void PollTrackedDevices()
         {
+            if (this.openVRManager.System == null) { return; }
+
             const float minPredictionSeconds = 0.0f;
             const float maxPredictionSeconds = 0.1f;
             const float predictionBiasSeconds = 0.0225f;
@@ -113,6 +116,12 @@ namespace AlternativePlay.Models
             foreach (var device in this.TrackedDevices)
             {
                 var polledDevice = trackedDevicePoseArray[device.Index];
+                if (!polledDevice.bDeviceIsConnected || !polledDevice.bPoseIsValid)
+                {
+                    device.Pose = null;
+                    continue;
+                }
+
                 Vector3 position = polledDevice.mDeviceToAbsoluteTracking.GetPosition();
                 Quaternion rotation = polledDevice.mDeviceToAbsoluteTracking.GetRotation();
                 device.Pose = new Pose(position, rotation);
@@ -144,22 +153,28 @@ namespace AlternativePlay.Models
 
         public Pose? GetPoseFromLeftController()
         {
-            uint index = this.openVRManager.System.GetTrackedDeviceIndexForControllerRole(ETrackedControllerRole.LeftHand);
-            var device = this.TrackedDevices.ElementAtOrDefault((int)index);
-
-            if (device == null) { return null; }
-
-            return device.Pose;
+            return this.GetControllerPose(ETrackedControllerRole.LeftHand, XRNode.LeftHand);
         }
 
         public Pose? GetPoseFromRightController()
         {
-            uint index = this.openVRManager.System.GetTrackedDeviceIndexForControllerRole(ETrackedControllerRole.RightHand);
-            var device = this.TrackedDevices.ElementAtOrDefault((int)index);
+            return this.GetControllerPose(ETrackedControllerRole.RightHand, XRNode.RightHand);
+        }
 
-            if (device == null) { return null; }
+        private Pose? GetControllerPose(ETrackedControllerRole role, XRNode node)
+        {
+            uint? index = this.openVRManager.System?.GetTrackedDeviceIndexForControllerRole(role);
+            Pose? pose = this.TrackedDevices.FirstOrDefault(device => device.Index == index)?.Pose;
+            if (pose.HasValue) { return pose; }
 
-            return device.Pose;
+            InputDevice controller = InputDevices.GetDeviceAtXRNode(node);
+            if (controller.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 position) &&
+                controller.TryGetFeatureValue(CommonUsages.deviceRotation, out Quaternion rotation))
+            {
+                return new Pose(position, rotation);
+            }
+
+            return null;
         }
 
         /// <summary>

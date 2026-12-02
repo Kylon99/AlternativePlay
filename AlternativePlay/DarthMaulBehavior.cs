@@ -81,8 +81,7 @@ namespace AlternativePlay
         /// </summary>
         private void TransformForSplitDarthMaul()
         {
-            this.saberDeviceManager.SetLeftSaber(this.configuration.Current.LeftTracker);
-            this.saberDeviceManager.SetRightSaber(this.configuration.Current.RightTracker);
+            this.saberDeviceManager.SetSplitSabers(this.configuration.Current.LeftTracker, this.configuration.Current.RightTracker);
         }
 
         /// <summary>

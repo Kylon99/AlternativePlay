@@ -69,6 +69,18 @@ installed other mods!
 * Drop the Plugins\AlternativePlay.dll file into your Plugins folder under your BeatSaber folder.
 * Drop the Libs\OpenVR folder into the Libs folder under your BeatSaber folder.
 
+## Building for Beat Saber 1.44.1
+
+Install the core mod dependencies listed above into your 1.44.1 game directory. Copy `Libs/OpenVR` from the [upstream 0.9.1 release](https://github.com/Kylon99/AlternativePlay/releases/tag/0.9.1) into that game directory as well.
+
+With the .NET 8 SDK or newer, run the following from the repository root:
+
+```powershell
+dotnet build AlternativePlay.sln -c Release
+```
+
+The project uses `../../games/BeatSaber-1.44.1` relative to the repository root by default. Pass `-p:GameDirPath="D:\path\to\Beat Saber"` to build against a different installation. The plugin is built at `AlternativePlay/bin/Release/AlternativePlay.dll`. Add `-p:InstallAlternativePlay=true` to copy it to the selected game's `Plugins` directory after building.
+
 ## Changelog
 
 ### 0.9.1
