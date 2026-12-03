@@ -1,10 +1,22 @@
 ﻿using Newtonsoft.Json;
 using System;
+using System.Diagnostics;
 using UnityEngine;
 using Valve.VR;
 
 namespace AlternativePlay.Models
 {
+    public enum OpenXRSelection
+    {
+        None = 0,
+        HeadDevice,
+        HeadCenterEye,
+        LeftHandDevice,
+        LeftHandPointer,
+        RightHandDevice,
+        RightHandPointer,
+    }
+
     [Serializable]
     public class TrackerConfigData
     {
@@ -14,13 +26,85 @@ namespace AlternativePlay.Models
         [NonSerialized]
         public const string NoTrackerHoverHint = "Not using any tracked devices";
 
+        public OpenXRSelection OpenXRSelection { get; set; } = OpenXRSelection.None;
         public string Serial { get; set; }
         public string Icon { get; set; }
         public string FullName { get; set; }
+
+        /// <summary>
+        /// The positional offset chosen by the user
+        /// </summary>
         [JsonConverter(typeof(Vector3Converter))]
         public Vector3 Position { get; set; }
+
+        /// <summary>
+        /// The rotational offset chosen by the user
+        /// </summary>
         [JsonConverter(typeof(Vector3Converter))]
         public Vector3 EulerAngles { get; set; }
+
+        public bool HasTrackerSelection()
+        {
+            return this.OpenXRSelection != OpenXRSelection.None || !String.IsNullOrWhiteSpace(this.Serial);
+        }
+
+        public bool HasXRSelection()
+        {
+            return this.OpenXRSelection != OpenXRSelection.None;
+        }
+
+        public bool HasVRSelection()
+        {
+            return !String.IsNullOrWhiteSpace(this.Serial);
+        }
+
+        public static string MapXRDeviceTypeToName(OpenXRSelection deviceType)
+        {
+            switch (deviceType)
+            {
+                case OpenXRSelection.HeadDevice:
+                    return "Head Device";
+
+                case OpenXRSelection.HeadCenterEye:
+                    return "Head Center Eye";
+
+                case OpenXRSelection.LeftHandDevice:
+                    return "Left Hand";
+
+                case OpenXRSelection.LeftHandPointer:
+                    return "Left Pointer";
+
+                case OpenXRSelection.RightHandDevice:
+                    return "Right Hand";
+
+                case OpenXRSelection.RightHandPointer:
+                    return "Right Pointer";
+
+                default:
+                    return IconNames.Empty;
+            }
+        }
+
+        public static string MapXRDeviceTypeToIcon(OpenXRSelection deviceType)
+        {
+            switch (deviceType)
+            {
+                case OpenXRSelection.HeadDevice:
+                case OpenXRSelection.HeadCenterEye:
+                    return IconNames.HMD;
+
+                case OpenXRSelection.LeftHandDevice:
+                case OpenXRSelection.LeftHandPointer:
+                    return IconNames.LeftController;
+
+                case OpenXRSelection.RightHandDevice:
+                case OpenXRSelection.RightHandPointer:
+                    return IconNames.RightController;
+
+                default:
+                    return IconNames.Empty;
+            }
+        }
 
         /// <summary>
         /// Returns a deep copy of the given <see cref="TrackerConfigData"/>
@@ -31,6 +115,7 @@ namespace AlternativePlay.Models
         {
             return new TrackerConfigData
             {
+                OpenXRSelection = tracker.OpenXRSelection,
                 Serial = tracker.Serial,
                 Icon = tracker.Icon,
                 FullName = tracker.FullName,
@@ -47,6 +132,7 @@ namespace AlternativePlay.Models
         /// <param name="target"><see cref="TrackerConfigData"/> to copy to</param>
         public static void Copy(TrackerConfigData source, TrackerConfigData target)
         {
+            target.OpenXRSelection = source.OpenXRSelection;
             target.Serial = source.Serial;
             target.Icon = source.Icon;
             target.FullName = source.FullName;

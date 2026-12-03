@@ -1,6 +1,7 @@
 ﻿using AlternativePlay.Models;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using UnityEngine;
 using Zenject;
@@ -11,7 +12,9 @@ namespace AlternativePlay
     {
 #pragma warning disable CS0649
         [Inject]
-        private TrackedDeviceManager trackedDeviceManager;
+        private OpenXRDeviceManager openXRDeviceManager;
+        [Inject]
+        private OpenVRDeviceManager openVRDeviceManager;
         [Inject]
         private AssetLoaderBehavior assetLoaderBehavior;
         [Inject]
@@ -24,17 +27,43 @@ namespace AlternativePlay
         private GameObject saberInstance;
 
         /// <summary>
-        /// Begins showing the tracked devices
+        /// Begins showing the OpenXR tracked devices
         /// </summary>
-        public void EnableShowTrackers()
+        public void EnableShowXRTrackers()
         {
             this.RemoveAllInstances();
 
-            this.trackedDeviceManager.LoadTrackedDeviceProperties();
-            this.trackerInstances = this.trackedDeviceManager.TrackedDevices.Select((t) => new TrackerInstance
+            // Populate the list of tracker instances with OpenXRSelection entries
+            var xrSelectionList = Enum.GetValues(typeof(OpenXRSelection)).Cast<OpenXRSelection>().Skip(1).ToList();
+            this.trackerInstances = xrSelectionList.Select(s => new TrackerInstance
             {
                 Instance = GameObject.Instantiate(this.assetLoaderBehavior.TrackerPrefab),
-                Serial = t.Serial,
+                OpenXRSelection = s,
+                Serial = null,
+                Selected = selectedTracker != null ? selectedTracker.OpenXRSelection == s : false,
+            }).ToList();
+
+            this.trackerInstances.ForEach(t => t.Instance.SetActive(true));
+            this.saberInstance = GameObject.Instantiate(this.assetLoaderBehavior.SaberPrefab);
+            this.showTrackers = true;
+            this.enabled = true;
+        }
+
+        /// <summary>
+        /// Begins showing the OpenVR tracked devices
+        /// </summary>
+        public void EnableShowOpenVRTrackers()
+        {
+            this.RemoveAllInstances();
+
+            // Populate the list of tracker instances with OpenVR devices
+            this.openVRDeviceManager.LoadTrackedDeviceProperties();
+            this.trackerInstances = this.openVRDeviceManager.OpenVRTrackedDevices.Select(deviceInfo => new TrackerInstance
+            {
+                Instance = GameObject.Instantiate(this.assetLoaderBehavior.TrackerPrefab),
+                OpenXRSelection = OpenXRSelection.None,
+                Serial = deviceInfo.Serial,
+                Selected = selectedTracker != null ? selectedTracker.Serial == deviceInfo.Serial : false,
             }).ToList();
 
             this.trackerInstances.ForEach(t => t.Instance.SetActive(true));
@@ -55,12 +84,10 @@ namespace AlternativePlay
         }
 
         /// <summary>
-        /// Sets the given serial of the tracker as the currently selected tracker.
-        /// The tracker will be drawn with a saber.  Send null or a non-existant
-        /// serial to set nothing to be selected.
+        /// Sets the tracker configuration that is being set by the user.
         /// </summary>
-        /// <param name="serial">The serial of the tracker to set as selected</param>
-        public void SetSelectedSerial(TrackerConfigData tracker)
+        /// <param name="tracker">The tracker that is being selected.</param>
+        public void SetSelectedTracker(TrackerConfigData tracker)
         {
             this.selectedTracker = tracker;
         }
@@ -69,20 +96,23 @@ namespace AlternativePlay
         {
             if (!this.showTrackers || this.trackerInstances == null || this.trackerInstances.Count == 0) return;
 
-            this.trackedDeviceManager.PollTrackedDevices();
-
             // Update all the tracker game objects based on tracked device poses
+            this.openVRDeviceManager.PollTrackedDevices();
             foreach (var tracker in this.trackerInstances)
             {
-                Pose trackerPose = this.trackedDeviceManager.GetPoseFromSerial(tracker.Serial) ?? new Pose();
+                Pose trackerPose = (tracker.OpenXRSelection != OpenXRSelection.None
+                    ? this.openXRDeviceManager.GetPoseFromOpenXRSelection(tracker.OpenXRSelection)
+                    : this.openVRDeviceManager.GetPoseFromSerial(tracker.Serial))
+                    ?? new Pose();
+
                 trackerPose = this.AdjustForRoomRotation(trackerPose);
 
                 tracker.Instance.transform.position = trackerPose.position;
                 tracker.Instance.transform.rotation = trackerPose.rotation;
             }
 
-            var selectedTrackerInstance = this.trackerInstances.Find(t => t.Serial == this.selectedTracker.Serial);
-            if (this.selectedTracker == null || String.IsNullOrWhiteSpace(this.selectedTracker.Serial))
+            var selectedTrackerInstance = this.trackerInstances.Find(t => t.Selected);
+            if (selectedTrackerInstance == null)
             {
                 // No selected tracker so disable the saber
                 this.saberInstance.SetActive(false);
@@ -134,6 +164,7 @@ namespace AlternativePlay
         {
             public GameObject Instance { get; set; }
             public bool Selected { get; set; }
+            public OpenXRSelection OpenXRSelection { get; set; }
             public string Serial { get; set; }
         }
     }

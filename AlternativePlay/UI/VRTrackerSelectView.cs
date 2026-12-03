@@ -11,13 +11,13 @@ using Zenject;
 namespace AlternativePlay.UI
 {
     [HotReload]
-    public class TrackerSelectView : BSMLAutomaticViewController
+    public class VRTrackerSelectView : BSMLAutomaticViewController
     {
 #pragma warning disable CS0649
         [Inject]
         private Configuration configuration;
         [Inject]
-        private TrackedDeviceManager trackedDeviceManager;
+        private OpenVRDeviceManager trackedDeviceManager;
         [Inject]
         private ShowTrackersBehavior showTrackersBehavior;
         [Inject]
@@ -40,12 +40,12 @@ namespace AlternativePlay.UI
             if (this.trackerConfigData == null)
             {
                 // Calls to this method should never pass in null
-                AlternativePlay.Logger.Error($"TrackerSelectView.DidActivate() Error null tracker was given at {Environment.StackTrace}");
+                AlternativePlay.Logger.Error($"{nameof(VRTrackerSelectView)}.{nameof(DidActivate)}() Error null tracker was given at {Environment.StackTrace}");
                 this.trackerConfigData = new TrackerConfigData();
             }
 
             this.InitializeTrackerList();
-            this.showTrackersBehavior.EnableShowTrackers();
+            this.showTrackersBehavior.EnableShowOpenVRTrackers();
         }
 
         protected override void DidDeactivate(bool removedFromHierarchy, bool screenSystemDisabling)
@@ -71,8 +71,9 @@ namespace AlternativePlay.UI
 
         // Events
         [UIAction(nameof(OnTrackerListCellSelected))]
-        private void OnTrackerListCellSelected(TableView _, TrackerSelectItem tracker)
+        private void OnTrackerListCellSelected(TableView _, VRTrackerSelectItem tracker)
         {
+            this.trackerConfigData.OpenXRSelection = OpenXRSelection.None;
             this.trackerConfigData.Icon = tracker.Icon;
             this.trackerConfigData.Serial = tracker.Serial;
             this.trackerConfigData.FullName = tracker.FullName;
@@ -81,7 +82,7 @@ namespace AlternativePlay.UI
             this.CurrentSerial = tracker.Serial;
             this.CurrentFullName = tracker.FullName;
 
-            this.showTrackersBehavior.SetSelectedSerial(this.trackerConfigData);
+            this.showTrackersBehavior.SetSelectedTracker(this.trackerConfigData);
         }
 
         [UIAction(nameof(OnSelected))]
@@ -99,19 +100,25 @@ namespace AlternativePlay.UI
             this.mainFlowCoordinator.DismissTrackerSelect();
         }
 
+        [UIAction(nameof(SwitchToOpenXR))]
+        private void SwitchToOpenXR()
+        {
+            TrackerConfigData.Copy(this.originalTrackerData, this.trackerConfigData);
+            this.mainFlowCoordinator.ShowXRTrackerSelect(this.trackerConfigData);
+        }
+
         /// <summary>
         /// Initializes the state and the bound variables for the Tracker Select list
         /// </summary>
-        /// <param name="selectingLeft">Whether to initialize for the Left or the Right tracker</param>
         private void InitializeTrackerList()
         {
             // Set the currently used tracker text
-            this.CurrentIcon = String.IsNullOrWhiteSpace(this.trackerConfigData.Icon) ? String.Empty : this.trackerConfigData.Icon;
+            this.CurrentIcon = String.IsNullOrWhiteSpace(this.trackerConfigData.Icon) ? IconNames.Empty : this.trackerConfigData.Icon;
             this.CurrentFullName = String.IsNullOrWhiteSpace(this.trackerConfigData.FullName) ? TrackerConfigData.NoTrackerHoverHint : this.trackerConfigData.FullName;
 
             // Load the currently found trackers
             this.trackedDeviceManager.LoadTrackedDeviceProperties();
-            var list = this.trackedDeviceManager.TrackedDevices.Select(device => new TrackerSelectItem
+            var list = this.trackedDeviceManager.OpenVRTrackedDevices.Select(device => new VRTrackerSelectItem
             {
                 Icon = this.MapDeviceTypeToIcon(device.DeviceClass),
                 Serial = device.Serial,
@@ -127,7 +134,7 @@ namespace AlternativePlay.UI
             int index = 0;
             if (!String.IsNullOrWhiteSpace(this.trackerConfigData.Serial))
             {
-                index = this.trackedDeviceManager.TrackedDevices.FindIndex(t => t.Serial == this.trackerConfigData.Serial);
+                index = this.trackedDeviceManager.OpenVRTrackedDevices.FindIndex(t => t.Serial == this.trackerConfigData.Serial);
             }
 
             if (index != -1 && this.SelectTrackerList.Data.Count > 0)
@@ -136,7 +143,7 @@ namespace AlternativePlay.UI
             }
 
             // Set the Tracker Renderer to show trackers
-            this.showTrackersBehavior.SetSelectedSerial(this.trackerConfigData);
+            this.showTrackersBehavior.SetSelectedTracker(this.trackerConfigData);
         }
 
         private string MapDeviceTypeToIcon(ETrackedDeviceClass deviceType)
@@ -164,7 +171,7 @@ namespace AlternativePlay.UI
         }
     }
 
-    public class TrackerSelectItem
+    public class VRTrackerSelectItem
     {
         [UIValue(nameof(Icon))]
         public string Icon { get; set; }

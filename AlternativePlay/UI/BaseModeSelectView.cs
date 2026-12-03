@@ -2,11 +2,8 @@
 using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.ViewControllers;
 using IPA.Config.Data;
+using Newtonsoft.Json;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Zenject;
 
 namespace AlternativePlay.UI
@@ -71,9 +68,9 @@ namespace AlternativePlay.UI
         [UIValue(nameof(LeftTrackerIcon))]
         public string LeftTrackerIcon { get => this.leftTrackerIcon; set { this.leftTrackerIcon = value; this.NotifyPropertyChanged(nameof(this.LeftTrackerIcon)); } }
 
-        protected string leftTrackerSerial;
-        [UIValue(nameof(LeftTrackerSerial))]
-        public string LeftTrackerSerial { get => this.leftTrackerSerial; set { this.leftTrackerSerial = value; this.NotifyPropertyChanged(); } }
+        protected string leftTrackerText;
+        [UIValue(nameof(LeftTrackerText))]
+        public string LeftTrackerText { get => this.leftTrackerText; set { this.leftTrackerText = value; this.NotifyPropertyChanged(); } }
 
         protected string leftTrackerHoverHint;
         [UIValue(nameof(LeftTrackerHoverHint))]
@@ -83,9 +80,9 @@ namespace AlternativePlay.UI
         [UIValue(nameof(RightTrackerIcon))]
         public string RightTrackerIcon { get => this.rightTrackerIcon; set { this.rightTrackerIcon = value; this.NotifyPropertyChanged(nameof(this.RightTrackerIcon)); } }
 
-        protected string rightTrackerSerial;
-        [UIValue(nameof(RightTrackerSerial))]
-        public string RightTrackerSerial { get => this.rightTrackerSerial; set { this.rightTrackerSerial = value; this.NotifyPropertyChanged(); } }
+        protected string rightTrackerText;
+        [UIValue(nameof(RightTrackerText))]
+        public string RightTrackerText { get => this.rightTrackerText; set { this.rightTrackerText = value; this.NotifyPropertyChanged(); } }
 
         protected string rightTrackerHoverHint;
         [UIValue(nameof(RightTrackerHoverHint))]
@@ -102,13 +99,27 @@ namespace AlternativePlay.UI
         [UIAction(nameof(OnShowSelectLeftTracker))]
         protected void OnShowSelectLeftTracker()
         {
-            this.mainFlowCoordinator.ShowTrackerSelect(this.settings.LeftTracker);
+            if (String.IsNullOrWhiteSpace(this.settings.LeftTracker.Serial))
+            {
+                this.mainFlowCoordinator.ShowXRTrackerSelect(this.settings.LeftTracker);
+            }
+            else
+            {
+                this.mainFlowCoordinator.ShowVRTrackerSelect(this.settings.LeftTracker);
+            }
         }
 
         [UIAction(nameof(OnShowSelectRightTracker))]
         protected void OnShowSelectRightTracker()
         {
-            this.mainFlowCoordinator.ShowTrackerSelect(this.settings.RightTracker);
+            if (String.IsNullOrWhiteSpace(this.settings.RightTracker.Serial))
+            {
+                this.mainFlowCoordinator.ShowXRTrackerSelect(this.settings.RightTracker);
+            }
+            else
+            {
+                this.mainFlowCoordinator.ShowVRTrackerSelect(this.settings.RightTracker);
+            }
         }
 
         [UIAction(nameof(OnClearLeftTracker))]
@@ -116,7 +127,8 @@ namespace AlternativePlay.UI
         {
             this.settings.LeftTracker = new TrackerConfigData();
             this.configuration.SaveConfiguration();
-            this.LeftTrackerSerial = TrackerConfigData.NoTrackerText;
+            this.LeftTrackerIcon = IconNames.Empty;
+            this.LeftTrackerText = TrackerConfigData.NoTrackerText;
             this.LeftTrackerHoverHint = TrackerConfigData.NoTrackerHoverHint;
         }
 
@@ -125,7 +137,8 @@ namespace AlternativePlay.UI
         {
             this.settings.RightTracker = new TrackerConfigData();
             this.configuration.SaveConfiguration();
-            this.RightTrackerSerial = TrackerConfigData.NoTrackerText;
+            this.RightTrackerIcon = IconNames.Empty;
+            this.RightTrackerText = TrackerConfigData.NoTrackerText;
             this.RightTrackerHoverHint = TrackerConfigData.NoTrackerHoverHint;
         }
 
@@ -134,16 +147,43 @@ namespace AlternativePlay.UI
         /// </summary>
         private void SetTrackerText()
         {
-            bool isLeftEmpty = String.IsNullOrWhiteSpace(this.settings.LeftTracker.Serial);
-            bool isRightEmpty = String.IsNullOrWhiteSpace(this.settings.RightTracker.Serial);
+            if (this.settings.LeftTracker.HasXRSelection())
+            {
+                this.LeftTrackerIcon = TrackerConfigData.MapXRDeviceTypeToIcon(this.settings.LeftTracker.OpenXRSelection);
+                this.LeftTrackerText = $"XR {TrackerConfigData.MapXRDeviceTypeToName(this.settings.LeftTracker.OpenXRSelection)}";
+                this.LeftTrackerHoverHint = this.settings.LeftTracker.FullName;
+            }
+            else if (this.settings.LeftTracker.HasVRSelection())
+            {
+                this.LeftTrackerIcon = this.settings.LeftTracker.Icon;
+                this.LeftTrackerText = this.settings.LeftTracker.Serial;
+                this.LeftTrackerHoverHint = this.settings.LeftTracker.FullName;
+            }
+            else
+            {
+                this.LeftTrackerIcon = IconNames.Empty;
+                this.LeftTrackerText = TrackerConfigData.NoTrackerText;
+                this.LeftTrackerHoverHint = TrackerConfigData.NoTrackerHoverHint;
+            }
 
-            this.LeftTrackerIcon = isLeftEmpty ? IconNames.BeatSaber : this.settings.LeftTracker.Icon;
-            this.LeftTrackerSerial = isLeftEmpty ? TrackerConfigData.NoTrackerText : this.settings.LeftTracker.Serial;
-            this.LeftTrackerHoverHint = isLeftEmpty ? TrackerConfigData.NoTrackerHoverHint : this.settings.LeftTracker.FullName;
-
-            this.RightTrackerIcon = isRightEmpty ? IconNames.BeatSaber : this.settings.RightTracker.Icon;
-            this.RightTrackerSerial = isRightEmpty ? TrackerConfigData.NoTrackerText : this.settings.RightTracker.Serial;
-            this.RightTrackerHoverHint = isRightEmpty ? TrackerConfigData.NoTrackerHoverHint : this.settings.RightTracker.FullName;
+            if (this.settings.RightTracker.HasXRSelection())
+            {
+                this.RightTrackerIcon = TrackerConfigData.MapXRDeviceTypeToIcon(this.settings.RightTracker.OpenXRSelection);
+                this.RightTrackerText = $"XR {TrackerConfigData.MapXRDeviceTypeToName(this.settings.RightTracker.OpenXRSelection)}";
+                this.RightTrackerHoverHint = this.settings.RightTracker.FullName;
+            } 
+            else if (this.settings.RightTracker.HasVRSelection())
+            {
+                this.RightTrackerIcon = this.settings.RightTracker.Icon;
+                this.RightTrackerText = this.settings.RightTracker.Serial;
+                this.RightTrackerHoverHint = this.settings.RightTracker.FullName;
+            }
+            else
+            {
+                this.RightTrackerIcon = IconNames.Empty;
+                this.RightTrackerText = TrackerConfigData.NoTrackerText;
+                this.RightTrackerHoverHint = TrackerConfigData.NoTrackerHoverHint;
+            }
         }
     }
 }

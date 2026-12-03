@@ -30,8 +30,9 @@ namespace AlternativePlay.Installers
             var showTrackersBehavior = this.Container.InstantiateComponentOnNewGameObject<ShowTrackersBehavior>();
             this.Container.Bind<ShowTrackersBehavior>().FromInstance(showTrackersBehavior).AsSingle();
 
-            this.Container.Bind<TrackerSelectView>().FromInstance(BeatSaberUI.CreateViewController<TrackerSelectView>()).AsSingle();
+            this.Container.Bind<VRTrackerSelectView>().FromInstance(BeatSaberUI.CreateViewController<VRTrackerSelectView>()).AsSingle();
             this.Container.Bind<TrackerPoseView>().FromInstance(BeatSaberUI.CreateViewController<TrackerPoseView>()).AsSingle();
+            this.Container.Bind<XRTrackerSelectView>().FromInstance(BeatSaberUI.CreateViewController<XRTrackerSelectView>()).AsSingle();
 
             mainFlowCoordinator.ResolveViews(this.Container);
 

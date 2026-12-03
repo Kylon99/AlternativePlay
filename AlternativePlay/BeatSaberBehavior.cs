@@ -47,7 +47,7 @@ namespace AlternativePlay
             }
 
             // Move the left saber if we are reversing it or it was assigned a tracker
-            if (this.configuration.Current.ReverseLeftSaber || !String.IsNullOrWhiteSpace(this.configuration.Current.LeftTracker.Serial))
+            if (this.configuration.Current.ReverseLeftSaber || this.configuration.Current.LeftTracker.HasTrackerSelection())
             {
                 Pose leftSaberPose = this.saberDeviceManager.GetLeftSaberPose(this.configuration.Current.LeftTracker);
                 this.saberDeviceManager.SetLeftSaberPose(this.configuration.Current.ReverseLeftSaber ? leftSaberPose.Reverse() : leftSaberPose);
@@ -65,7 +65,7 @@ namespace AlternativePlay
             }
 
             // Move the right saber if we are reversing it or it was assigned a tracker
-            if (this.configuration.Current.ReverseRightSaber || !String.IsNullOrWhiteSpace(this.configuration.Current.RightTracker.Serial))
+            if (this.configuration.Current.ReverseRightSaber || this.configuration.Current.RightTracker.HasTrackerSelection())
             {
                 Pose rightSaberPose = this.saberDeviceManager.GetRightSaberPose(this.configuration.Current.RightTracker);
                 this.saberDeviceManager.SetRightSaberPose(this.configuration.Current.ReverseRightSaber ? rightSaberPose.Reverse() : rightSaberPose);

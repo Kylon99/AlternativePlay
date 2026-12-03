@@ -9,7 +9,7 @@ namespace AlternativePlay.UI
     /// The flow consists of three steps:
     /// 1. <see cref="AlternativePlayView"/> - The main view allowing you to select from a list of configurations
     /// 2. <see cref="PlayModeSelectView"/> - For configuring the settings of a play mode (<see cref="BeatSaberView"/>, <see cref="DarthMaulView"/>, etc) and the <see cref="GameModifiersView"/> on the right
-    /// 3. <see cref="TrackerSelectView"/> - For setting trackers and options with a <see cref="TrackerPoseView"/> on the right
+    /// 3. <see cref="VRTrackerSelectView"/> - For setting trackers and options with a <see cref="TrackerPoseView"/> on the right
     /// </summary>
     public class AlternativePlayMainFlowCoordinator : FlowCoordinator
     {
@@ -25,8 +25,9 @@ namespace AlternativePlay.UI
         private NunchakuView nunchakuView;
         private BeatFlailView beatFlailView;
 
-        private TrackerSelectView trackerSelectView;
+        private VRTrackerSelectView vrTrackerSelectView;
         private TrackerPoseView trackerPoseView;
+        private XRTrackerSelectView xrTrackerSelectView;
 
         public bool IsBusy { get; set; }
 
@@ -42,8 +43,9 @@ namespace AlternativePlay.UI
             this.nunchakuView = container.Resolve<NunchakuView>();
             this.beatFlailView = container.Resolve<BeatFlailView>();
 
-            this.trackerSelectView = container.Resolve<TrackerSelectView>();
+            this.vrTrackerSelectView = container.Resolve<VRTrackerSelectView>();
             this.trackerPoseView = container.Resolve<TrackerPoseView>();
+            this.xrTrackerSelectView = container.Resolve<XRTrackerSelectView>();
         }
 
         public void ShowBeatSaber()
@@ -117,20 +119,36 @@ namespace AlternativePlay.UI
             this.IsBusy = false;
         }
 
-        public void ShowTrackerSelect(TrackerConfigData trackerConfigData)
+        public void ShowVRTrackerSelect(TrackerConfigData trackerConfigData)
         {
             this.IsBusy = true;
             this.SetTitle("Select Tracker");
 
-            this.trackerSelectView.SetSelectingTracker(trackerConfigData);
+            this.vrTrackerSelectView.SetSelectingTracker(trackerConfigData);
+            this.xrTrackerSelectView.SetSelectingTracker(trackerConfigData);
             this.trackerPoseView.SetSelectingTracker(trackerConfigData);
 
-            this.ReplaceTopViewController(this.trackerSelectView);
+            this.ReplaceTopViewController(this.vrTrackerSelectView);
             this.SetLeftScreenViewController(null, ViewController.AnimationType.In);
             this.SetRightScreenViewController(this.trackerPoseView, ViewController.AnimationType.In);
 
             this.IsBusy = false;
+        }
 
+        public void ShowXRTrackerSelect(TrackerConfigData trackerConfigData)
+        {
+            this.IsBusy = true;
+            this.SetTitle("Select XR Device");
+
+            this.vrTrackerSelectView.SetSelectingTracker(trackerConfigData);
+            this.xrTrackerSelectView.SetSelectingTracker(trackerConfigData);
+            this.trackerPoseView.SetSelectingTracker(trackerConfigData);
+
+            this.ReplaceTopViewController(this.xrTrackerSelectView);
+            this.SetLeftScreenViewController(null, ViewController.AnimationType.In);
+            this.SetRightScreenViewController(this.trackerPoseView, ViewController.AnimationType.In);
+
+            this.IsBusy = false;
         }
 
         public void DismissTrackerSelect()
@@ -151,7 +169,7 @@ namespace AlternativePlay.UI
             this.showBackButton = true;
 
             this.IsBusy = true;
-            this.trackerSelectView.SetSelectingTracker(new TrackerConfigData());
+            this.vrTrackerSelectView.SetSelectingTracker(new TrackerConfigData());
             this.ProvideInitialViewControllers(this.alternativePlayView);
             this.IsBusy = false;
         }
@@ -188,7 +206,7 @@ namespace AlternativePlay.UI
                 return;
             }
 
-            if (topViewController == this.trackerSelectView)
+            if (topViewController == this.vrTrackerSelectView)
             {
                 this.DismissTrackerSelect();
                 return;

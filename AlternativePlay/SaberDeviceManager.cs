@@ -1,7 +1,9 @@
 ﻿using AlternativePlay.HarmonyPatches;
 using AlternativePlay.Models;
 using System;
+using System.Diagnostics;
 using UnityEngine;
+using UnityEngine.XR;
 using Zenject;
 
 namespace AlternativePlay
@@ -15,7 +17,9 @@ namespace AlternativePlay
     {
 #pragma warning disable CS0649
         [Inject]
-        private TrackedDeviceManager trackedDeviceManager;
+        private OpenVRDeviceManager openVRDeviceManager;
+        [Inject]
+        private OpenXRDeviceManager openXRDeviceManager;
 #pragma warning restore CS0649
 
         private SaberManager saberManager;
@@ -30,14 +34,14 @@ namespace AlternativePlay
         private void Start()
         {
             this.calibrated = false;
-            this.trackedDeviceManager.LoadTrackedDeviceProperties();
+            this.openVRDeviceManager.LoadTrackedDeviceProperties();
             this.saberManager = MultiplayerLocalActivePlayerGameplayManagerPatch.multiplayerSaberManager ?? FindObjectOfType<SaberManager>();
             this.playerOrigin = GameObject.Find("LocalPlayerGameCore/Origin");
         }
 
         private void Update()
         {
-            this.trackedDeviceManager.PollTrackedDevices();
+            this.openVRDeviceManager.PollTrackedDevices();
             if (!this.calibrated) this.CalibrateSaberPositions();
         }
 
@@ -49,19 +53,23 @@ namespace AlternativePlay
         public Pose GetLeftSaberPose(TrackerConfigData configData)
         {
             Pose? trackerPose;
-            if (!String.IsNullOrWhiteSpace(configData?.Serial) &&
-                (trackerPose = this.trackedDeviceManager.GetPoseFromSerial(configData.Serial)) != null)
+            if (configData.HasXRSelection() &&
+                (trackerPose = this.openXRDeviceManager.GetPoseFromOpenXRSelection(configData.OpenXRSelection)) != null)
             {
-                // Return adjusted position from the tracker
                 Pose adjustedPose = this.AdjustForPlayerOrigin(trackerPose.Value);
                 return Utilities.CalculatePoseFromTrackerData(configData, adjustedPose);
             }
-            else
+
+            if (configData.HasVRSelection() &&
+                (trackerPose = this.openVRDeviceManager.GetPoseFromSerial(configData.Serial)) != null)
             {
-                // Default configuration (no tracker serial): follow controller directly.
-                Pose controllerPose = this.trackedDeviceManager.GetPoseFromLeftController() ?? new Pose();
-                return this.AdjustForPlayerOrigin(controllerPose);
+                Pose adjustedPose = this.AdjustForPlayerOrigin(trackerPose.Value);
+                return Utilities.CalculatePoseFromTrackerData(configData, adjustedPose);
             }
+
+            // Default configuration (no tracker serial): follow controller directly.
+            Pose controllerPose = this.openVRDeviceManager.GetPoseFromLeftController() ?? new Pose();
+            return this.AdjustForPlayerOrigin(controllerPose);
         }
 
         /// <summary>
@@ -72,19 +80,23 @@ namespace AlternativePlay
         public Pose GetRightSaberPose(TrackerConfigData configData)
         {
             Pose? trackerPose;
-            if (!String.IsNullOrWhiteSpace(configData?.Serial) &&
-                (trackerPose = this.trackedDeviceManager.GetPoseFromSerial(configData.Serial)) != null)
+            if (configData.HasXRSelection() &&
+                (trackerPose = this.openXRDeviceManager.GetPoseFromOpenXRSelection(configData.OpenXRSelection)) != null)
             {
-                // Return adjusted position from the tracker
                 Pose adjustedPose = this.AdjustForPlayerOrigin(trackerPose.Value);
                 return Utilities.CalculatePoseFromTrackerData(configData, adjustedPose);
             }
-            else
+
+            if (configData.HasVRSelection() &&
+                (trackerPose = this.openVRDeviceManager.GetPoseFromSerial(configData.Serial)) != null)
             {
-                // Default configuration (no tracker serial): follow controller directly.
-                Pose controllerPose = this.trackedDeviceManager.GetPoseFromRightController() ?? new Pose();
-                return this.AdjustForPlayerOrigin(controllerPose);
+                Pose adjustedPose = this.AdjustForPlayerOrigin(trackerPose.Value);
+                return Utilities.CalculatePoseFromTrackerData(configData, adjustedPose);
             }
+
+            // Default configuration (no tracker serial): follow controller directly.
+            Pose controllerPose = this.openVRDeviceManager.GetPoseFromRightController() ?? new Pose();
+            return this.AdjustForPlayerOrigin(controllerPose);
         }
 
         /// <summary>
@@ -163,10 +175,10 @@ namespace AlternativePlay
             this.calibrated = true;
 
             // Save current controller position
-            this.savedLeftController = this.trackedDeviceManager.GetPoseFromLeftController() ?? new Pose();
+            this.savedLeftController = this.openVRDeviceManager.GetPoseFromLeftController() ?? new Pose();
             this.savedLeftController = this.AdjustForPlayerOrigin(this.savedLeftController);
 
-            this.savedRightController = this.trackedDeviceManager.GetPoseFromRightController() ?? new Pose();
+            this.savedRightController = this.openVRDeviceManager.GetPoseFromRightController() ?? new Pose();
             this.savedRightController = this.AdjustForPlayerOrigin(this.savedRightController);
 
             // Save current game saber positions

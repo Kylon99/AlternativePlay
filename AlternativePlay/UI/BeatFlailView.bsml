@@ -61,7 +61,7 @@
         <button preferred-width="50" preferred-height="8" hover-hint="~LeftTrackerHoverHint" text="" on-click="OnShowSelectLeftTracker">
           <horizontal horizontal-fit="PreferredSize" child-expand-width="false" spacing="1">
             <img preserve-aspect="true" pref-width="4" pref-height="4" source="~LeftTrackerIcon" />
-            <text text="~LeftTrackerSerial" italics="true" align="MidlineLeft" font-size="4"/>
+            <text text="~LeftTrackerText" italics="true" align="MidlineLeft" font-size="4"/>
           </horizontal>
         </button>
         <button-with-icon pref-width="10" preferred-height="8" icon="AlternativePlay.Resources.fontawesome.x-solid-full.png" on-click="OnClearLeftTracker"/>
@@ -71,7 +71,7 @@
         <button pref-width="50" preferred-height="8" hover-hint="~RightTrackerHoverHint" text="" on-click="OnShowSelectRightTracker">
           <horizontal horizontal-fit="PreferredSize" child-expand-width="false" spacing="1">
             <img preserve-aspect="true" pref-width="4" pref-height="4" source="~RightTrackerIcon" />
-            <text text="~RightTrackerSerial" italics="true" align="MidlineLeft" font-size="4"/>
+            <text text="~RightTrackerText" italics="true" align="MidlineLeft" font-size="4"/>
           </horizontal>
         </button>
         <button-with-icon pref-width="10" preferred-height="8" icon="AlternativePlay.Resources.fontawesome.x-solid-full.png" on-click="OnClearRightTracker"/>

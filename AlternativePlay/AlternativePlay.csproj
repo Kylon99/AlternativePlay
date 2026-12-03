@@ -112,11 +112,17 @@
     <Reference Include="System.Data" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Xml" />
+    <Reference Include="Unity.InputSystem">
+      <HintPath>C:\Program Files (x86)\Steam\steamapps\common\Beat Saber\Beat Saber_Data\Managed\Unity.InputSystem.dll</HintPath>
+    </Reference>
     <Reference Include="Unity.Mathematics">
       <HintPath>$(GameDirPath)Beat Saber_Data\Managed\Unity.Mathematics.dll</HintPath>
     </Reference>
     <Reference Include="Unity.XR.OpenVR">
       <HintPath>$(GameDirPath)Libs\OpenVR\Unity.XR.OpenVR.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.XR.OpenXR">
+      <HintPath>C:\Program Files (x86)\Steam\steamapps\common\Beat Saber\Beat Saber_Data\Managed\Unity.XR.OpenXR.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.AssetBundleModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
@@ -156,7 +162,7 @@
     <Compile Include="HarmonyPatches\NunchakuHapticPatch.cs" />
     <Compile Include="Models\ConfigurationData075.cs" />
     <Compile Include="Models\ConfigurationIconSummary.cs" />
-    <Compile Include="Models\OpenVRManager.cs" />
+    <Compile Include="Models\OpenXRDeviceManager.cs" />
     <Compile Include="NunchakuBehavior.cs" />
     <Compile Include="BeatFlailBehavior.cs" />
     <Compile Include="HarmonyPatches\MultiplayerPatch.cs" />
@@ -172,7 +178,7 @@
     <Compile Include="AlternativePlay.cs" />
     <Compile Include="Models\Configuration.cs" />
     <Compile Include="Models\ConfigurationData.cs" />
-    <Compile Include="Models\TrackedDeviceManager.cs" />
+    <Compile Include="Models\OpenVRDeviceManager.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="UI\AlternativePlayUI.cs" />
     <Compile Include="Installers\AlternativePlayUIInstaller.cs" />
@@ -189,7 +195,8 @@
     <Compile Include="UI\PlayModeSelectView.cs" />
     <Compile Include="UI\AlternativePlayMainFlowCoordinator.cs" />
     <Compile Include="UI\TrackerPoseView.cs" />
-    <Compile Include="UI\TrackerSelectView.cs" />
+    <Compile Include="UI\XRTrackerSelectView.cs" />
+    <Compile Include="UI\VRTrackerSelectView.cs" />
     <Compile Include="UI\BaseModeSelectView.cs" />
     <Compile Include="Utilities.cs" />
   </ItemGroup>
@@ -268,6 +275,7 @@
     <Content Include="Public\OneColor.svg" />
     <EmbeddedResource Include="UI\AlternativePlayView.bsml" />
     <EmbeddedResource Include="UI\PlayModeSelectTab.bsml" />
+    <EmbeddedResource Include="UI\XRTrackerSelectView.bsml" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="UI\PlayModeSelectView.bsml" />
@@ -291,7 +299,7 @@
     <EmbeddedResource Include="UI\TrackerPoseView.bsml" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="UI\TrackerSelectView.bsml" />
+    <EmbeddedResource Include="UI\VRTrackerSelectView.bsml" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="UI\NunchakuView.bsml" />
