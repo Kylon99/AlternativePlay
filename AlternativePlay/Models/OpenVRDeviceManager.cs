@@ -3,8 +3,6 @@ using System.Linq;
 using System.Text;
 using UnityEngine;
 using Valve.VR;
-using Zenject;
-using static Valve.VR.IVRSystem;
 
 namespace AlternativePlay.Models
 {
@@ -29,14 +27,22 @@ namespace AlternativePlay.Models
     /// <summary>
     /// Manages a list of tracked devices and provides convenient functions to interact with them.
     /// </summary>
-    public class TrackedDeviceManager
+    public class OpenVRDeviceManager
     {
-#pragma warning disable CS0649
-        [Inject]
-        private OpenVRManager openVRManager;
-#pragma warning restore CS0649
+        private readonly CVRSystem system;
 
-        public List<OpenVRDeviceInfo> TrackedDevices { get; private set; } = new List<OpenVRDeviceInfo>();
+        public List<OpenVRDeviceInfo> OpenVRTrackedDevices { get; private set; } = new List<OpenVRDeviceInfo>();
+
+        public OpenVRDeviceManager()
+        {
+            var error = EVRInitError.None;
+            this.system = OpenVR.Init(ref error, EVRApplicationType.VRApplication_Other);
+
+            if (error != EVRInitError.None)
+            {
+                AlternativePlay.Logger.Error($"Unable to initialize OpenVR with error: {error.ToString()}");
+            }
+        }
 
         /// <summary>
         /// Updates the list of valid tracked devices and their properties only.  Use <see cref="PollTrackedDevices"/> to get the
@@ -44,32 +50,32 @@ namespace AlternativePlay.Models
         /// </summary>
         public void LoadTrackedDeviceProperties()
         {
-            if (this.openVRManager.System == null) { this.TrackedDevices = new List<OpenVRDeviceInfo>(); return; }
+            if (this.system == null) { this.OpenVRTrackedDevices = new List<OpenVRDeviceInfo>(); return; }
 
-            // Get a list of all valid tracked devices up to OpenVR's maximum
-            this.TrackedDevices = Enumerable.Range(0, (int)OpenVR.k_unMaxTrackedDeviceCount).Select(i =>
+            // Get a list of all valid OpenVR tracked devices up to OpenVR's maximum
+            this.OpenVRTrackedDevices = Enumerable.Range(0, (int)OpenVR.k_unMaxTrackedDeviceCount).Select(i =>
                 new OpenVRDeviceInfo
                 {
                     Index = i,
-                    DeviceClass = this.openVRManager.System.GetTrackedDeviceClass((uint)i),
+                    DeviceClass = this.system.GetTrackedDeviceClass((uint)i),
                 })
                 .Where(di => di.DeviceClass != ETrackedDeviceClass.Invalid)
                 .ToList();
 
             // Populate the extra data that we need for display purposes
-            this.TrackedDevices.ForEach(di =>
+            this.OpenVRTrackedDevices.ForEach(di =>
             {
                 var nameBuilder = new StringBuilder(120);
                 var nameError = new ETrackedPropertyError();
-                this.openVRManager.System.GetStringTrackedDeviceProperty((uint)di.Index, ETrackedDeviceProperty.Prop_ModelNumber_String, nameBuilder, 120, ref nameError);
+                this.system.GetStringTrackedDeviceProperty((uint)di.Index, ETrackedDeviceProperty.Prop_ModelNumber_String, nameBuilder, 120, ref nameError);
 
                 var serialBuilder = new StringBuilder(120);
                 var serialError = new ETrackedPropertyError();
-                this.openVRManager.System.GetStringTrackedDeviceProperty((uint)di.Index, ETrackedDeviceProperty.Prop_SerialNumber_String, serialBuilder, 120, ref serialError);
+                this.system.GetStringTrackedDeviceProperty((uint)di.Index, ETrackedDeviceProperty.Prop_SerialNumber_String, serialBuilder, 120, ref serialError);
 
                 var manufacturerBuilder = new StringBuilder(120);
                 var manufacturerError = new ETrackedPropertyError();
-                this.openVRManager.System.GetStringTrackedDeviceProperty((uint)di.Index, ETrackedDeviceProperty.Prop_ManufacturerName_String, manufacturerBuilder, 120, ref manufacturerError);
+                this.system.GetStringTrackedDeviceProperty((uint)di.Index, ETrackedDeviceProperty.Prop_ManufacturerName_String, manufacturerBuilder, 120, ref manufacturerError);
 
                 di.Name = nameBuilder.ToString();
                 di.Serial = serialBuilder.ToString();
@@ -93,12 +99,12 @@ namespace AlternativePlay.Models
             // Calculate time to predict into the future
             float secondsSinceLastVsync = 0.0f;
             ulong pullFrameCounter = 0;
-            this.openVRManager.System.GetTimeSinceLastVsync(ref secondsSinceLastVsync, ref pullFrameCounter);
+            this.system.GetTimeSinceLastVsync(ref secondsSinceLastVsync, ref pullFrameCounter);
 
             ETrackedPropertyError error = ETrackedPropertyError.TrackedProp_Success;
-            float displayFrequency = this.openVRManager.System.GetFloatTrackedDeviceProperty(OpenVR.k_unTrackedDeviceIndex_Hmd, ETrackedDeviceProperty.Prop_DisplayFrequency_Float, ref error);
+            float displayFrequency = this.system.GetFloatTrackedDeviceProperty(OpenVR.k_unTrackedDeviceIndex_Hmd, ETrackedDeviceProperty.Prop_DisplayFrequency_Float, ref error);
             float frameDuration = 1.0f / displayFrequency;
-            float fVsyncToPhotons = this.openVRManager.System.GetFloatTrackedDeviceProperty(OpenVR.k_unTrackedDeviceIndex_Hmd, ETrackedDeviceProperty.Prop_SecondsFromVsyncToPhotons_Float, ref error);
+            float fVsyncToPhotons = this.system.GetFloatTrackedDeviceProperty(OpenVR.k_unTrackedDeviceIndex_Hmd, ETrackedDeviceProperty.Prop_SecondsFromVsyncToPhotons_Float, ref error);
 
             float predictedSecondsFromNow = frameDuration - secondsSinceLastVsync + fVsyncToPhotons;
             predictedSecondsFromNow += predictionBiasSeconds;
@@ -108,9 +114,9 @@ namespace AlternativePlay.Models
 
             // Get all tracked device poses from OpenVR API
             TrackedDevicePose_t[] trackedDevicePoseArray = new TrackedDevicePose_t[OpenVR.k_unMaxTrackedDeviceCount];
-            this.openVRManager.System.GetDeviceToAbsoluteTrackingPose(ETrackingUniverseOrigin.TrackingUniverseStanding, predictedSecondsFromNow, trackedDevicePoseArray);
+            this.system.GetDeviceToAbsoluteTrackingPose(ETrackingUniverseOrigin.TrackingUniverseStanding, predictedSecondsFromNow, trackedDevicePoseArray);
 
-            foreach (var device in this.TrackedDevices)
+            foreach (var device in this.OpenVRTrackedDevices)
             {
                 var polledDevice = trackedDevicePoseArray[device.Index];
                 Vector3 position = polledDevice.mDeviceToAbsoluteTracking.GetPosition();
@@ -120,23 +126,13 @@ namespace AlternativePlay.Models
         }
 
         /// <summary>
-        /// Gets the <see cref="InputDevice"/> from the saved list of devices given the serial
-        /// </summary>
-        /// <param name="serial">The serial number of the tracked device</param>
-        /// <returns>A <see cref="InputDevice"/> if found or otherwise null</returns>
-        public OpenVRDeviceInfo GetInputDeviceFromSerial(string serial)
-        {
-            return this.TrackedDevices.FirstOrDefault(i => i.Serial == serial);
-        }
-
-        /// <summary>
         /// Gets the Pose of a tracked device given the serial string
         /// </summary>
         /// <param name="serial">The serial number of the tracked device</param>
         /// <returns>A pose containing the position and rotation of the tracked device</returns>
         public Pose? GetPoseFromSerial(string serial)
         {
-            var device = this.TrackedDevices.FirstOrDefault(i => i.Serial == serial);
+            var device = this.OpenVRTrackedDevices.FirstOrDefault(i => i.Serial == serial);
             if (device == null) { return null; }
 
             return device.Pose;
@@ -144,8 +140,8 @@ namespace AlternativePlay.Models
 
         public Pose? GetPoseFromLeftController()
         {
-            uint index = this.openVRManager.System.GetTrackedDeviceIndexForControllerRole(ETrackedControllerRole.LeftHand);
-            var device = this.TrackedDevices.ElementAtOrDefault((int)index);
+            uint index = this.system.GetTrackedDeviceIndexForControllerRole(ETrackedControllerRole.LeftHand);
+            var device = this.OpenVRTrackedDevices.ElementAtOrDefault((int)index);
 
             if (device == null) { return null; }
 
@@ -154,8 +150,8 @@ namespace AlternativePlay.Models
 
         public Pose? GetPoseFromRightController()
         {
-            uint index = this.openVRManager.System.GetTrackedDeviceIndexForControllerRole(ETrackedControllerRole.RightHand);
-            var device = this.TrackedDevices.ElementAtOrDefault((int)index);
+            uint index = this.system.GetTrackedDeviceIndexForControllerRole(ETrackedControllerRole.RightHand);
+            var device = this.OpenVRTrackedDevices.ElementAtOrDefault((int)index);
 
             if (device == null) { return null; }
 
@@ -186,7 +182,7 @@ namespace AlternativePlay.Models
         /// the original calibrated Pose of the the tracked device, and the current tracked device's Pose.
         /// In essense this provides the code to track an object using a tracked device
         /// </summary>
-        /// <param name="objectPose">The pose of the object's world location at the tiem of calibration</param>
+        /// <param name="objectPose">The pose of the object's world location at the time of calibration</param>
         /// <param name="calibratedPose">The pose of the tracked device at the time of calibration</param>
         /// <param name="devicePose">The current pose of the device that is doing the tracking</param>
         /// <returns>A pose containing the new position and rotation of the tracked object.</returns>

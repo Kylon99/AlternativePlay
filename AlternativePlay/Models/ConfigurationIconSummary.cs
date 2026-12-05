@@ -1,5 +1,4 @@
 ﻿using AlternativePlay.Models;
-using System;
 using System.Collections.Generic;
 
 namespace AlternativePlay.UI
@@ -118,8 +117,8 @@ namespace AlternativePlay.UI
 
         private void AddTrackerIcons(PlayModeSettings settings)
         {
-            if (!String.IsNullOrWhiteSpace(settings.LeftTracker.Serial)) this.TrackerIcons.Add(IconNames.LeftTracker);
-            if (!String.IsNullOrWhiteSpace(settings.RightTracker.Serial)) this.TrackerIcons.Add(IconNames.RightTracker);
+            if (settings.LeftTracker.HasTrackerSelection()) this.TrackerIcons.Add(IconNames.LeftTracker);
+            if (settings.RightTracker.HasTrackerSelection()) this.TrackerIcons.Add(IconNames.RightTracker);
         }       
         
         private void AddGameModeIconsAndHints(PlayModeSettings settings)
